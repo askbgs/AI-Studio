@@ -1,0 +1,353 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum GenerationType {
+  IMAGE
+  VIDEO
+  POSTER
+  AD
+  SOCIAL
+  PRODUCT
+  PROMPT_ENHANCE
+  COPYWRITING
+}
+
+enum GenerationStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum AssetType {
+  IMAGE
+  VIDEO
+  THUMBNAIL
+  REFERENCE
+}
+
+enum TransactionType {
+  INITIAL_GRANT
+  RESERVATION
+  CHARGE
+  REFUND
+  PURCHASE
+  ADMIN_ADJUSTMENT
+  SUBSCRIPTION_GRANT
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  PAST_DUE
+  TRIALING
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id            String     @id @default(cuid())
+  name          String?
+  email         String     @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  role          UserRole   @default(USER)
+  status        UserStatus @default(ACTIVE)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  generations   Generation[]
+  assets        GeneratedAsset[]
+  favorites     Favorite[]
+  prompts       Prompt[]
+  creditWallet  CreditWallet?
+  transactions  CreditTransaction[]
+  subscriptions Subscription[]
+  payments      Payment[]
+  auditLogs     AuditLog[]
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  email     String
+  token     String   @unique
+  expires   DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email])
+}
+
+model Generation {
+  id              String           @id @default(cuid())
+  userId          String
+  generationType  GenerationType
+  prompt          String           @db.Text
+  enhancedPrompt  String?          @db.Text
+  model           String
+  parameters      Json?
+  status          GenerationStatus @default(QUEUED)
+  providerJobId   String?
+  errorMessage    String?          @db.Text
+  creditsReserved Int              @default(0)
+  creditsCharged  Int              @default(0)
+  createdAt       DateTime         @default(now())
+  completedAt     DateTime?
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assets    GeneratedAsset[]
+  favorites Favorite[]
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@index([generationType])
+}
+
+model GeneratedAsset {
+  id           String    @id @default(cuid())
+  generationId String
+  userId       String
+  assetType    AssetType
+  storageUrl   String    @db.Text
+  thumbnailUrl String?   @db.Text
+  metadata     Json?
+  createdAt    DateTime  @default(now())
+
+  generation Generation @relation(fields: [generationId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  favorites  Favorite[]
+
+  @@index([userId, createdAt])
+  @@index([generationId])
+}
+
+model Favorite {
+  id           String   @id @default(cuid())
+  userId       String
+  generationId String?
+  assetId      String?
+  createdAt    DateTime @default(now())
+
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  generation Generation?     @relation(fields: [generationId], references: [id], onDelete: Cascade)
+  asset      GeneratedAsset? @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, generationId])
+  @@index([userId, createdAt])
+}
+
+model Prompt {
+  id             String   @id @default(cuid())
+  userId         String
+  title          String
+  originalPrompt String   @db.Text
+  enhancedPrompt String   @db.Text
+  mode           String   @default("image")
+  style          String?
+  tone           String?
+  structuredData Json?
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model Template {
+  id          String         @id @default(cuid())
+  title       String
+  description String         @db.Text
+  category    String
+  toolType    GenerationType
+  aspectRatio String         @default("1:1")
+  previewUrl  String         @db.Text
+  prompt      String         @db.Text
+  parameters  Json?
+  isActive    Boolean        @default(true)
+  isTrending  Boolean        @default(false)
+  usageCount  Int            @default(0)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([category])
+  @@index([isActive])
+}
+
+model CreditWallet {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  balance        Int      @default(100)
+  reserved       Int      @default(0)
+  lifetimeEarned Int      @default(100)
+  lifetimeSpent  Int      @default(0)
+  updatedAt      DateTime @updatedAt
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions CreditTransaction[]
+}
+
+model CreditTransaction {
+  id           String          @id @default(cuid())
+  walletId     String
+  userId       String
+  amount       Int
+  balanceAfter Int
+  type         TransactionType
+  description  String
+  referenceId  String?
+  createdAt    DateTime        @default(now())
+
+  wallet CreditWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([walletId])
+}
+
+model Subscription {
+  id                 String             @id @default(cuid())
+  userId             String
+  planName           String             @default("Free")
+  monthlyCredits     Int                @default(100)
+  priceUsdCents      Int                @default(0)
+  status             SubscriptionStatus @default(ACTIVE)
+  externalCustomerId String?
+  externalSubId      String?
+  currentPeriodStart DateTime           @default(now())
+  currentPeriodEnd   DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  userId            String
+  amountUsdCents    Int
+  creditsPurchased  Int           @default(0)
+  provider          String        @default("manual")
+  externalPaymentId String?
+  status            PaymentStatus @default(PENDING)
+  metadata          Json?
+  createdAt         DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model AIProvider {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  displayName String
+  isEnabled   Boolean  @default(true)
+  envKeyName  String
+  config      Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  models AIModel[]
+}
+
+model AIModel {
+  id           String         @id @default(cuid())
+  providerId   String
+  modelKey     String         @unique
+  displayName  String
+  capability   GenerationType
+  creditCost   Int            @default(1)
+  isEnabled    Boolean        @default(true)
+  isDefault    Boolean        @default(false)
+  maxResolution String?
+  config       Json?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  provider AIProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([capability, isEnabled])
+}
+
+model AdminSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  action    String
+  target    String?
+  details   Json?
+  createdAt DateTime @default(now())
+
+  actor User @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([actorId, createdAt])
+}
