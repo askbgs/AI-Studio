@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { DEFAULT_OPENAI_IMAGE_MODEL } from "./image-models";
 import { storeGeneratedAsset } from "@/lib/storage";
 import {
   AIProviderInterface,
@@ -66,11 +67,11 @@ export class OpenAIProvider implements AIProviderInterface {
     };
 
     const res = await client.images.generate({
-      model: input.model || "gpt-image-1",
+      model: input.model || DEFAULT_OPENAI_IMAGE_MODEL,
       prompt: input.negativePrompt
         ? `${input.prompt} (Avoid: ${input.negativePrompt})`
         : input.prompt,
-      n: 1,
+      n: Math.min(Math.max(input.numberOfImages, 1), 4),
       size: sizeMap[input.aspectRatio] || "1024x1024",
     });
 

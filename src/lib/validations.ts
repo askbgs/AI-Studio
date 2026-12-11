@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_IMAGE_MODEL } from "@/lib/ai/image-models";
 
 export const registerSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters").max(80),
@@ -29,7 +30,7 @@ export const resetPasswordSchema = z.object({
 export const imageGenerationSchema = z.object({
   prompt: z.string().min(3, "Prompt must be at least 3 characters").max(4000),
   negativePrompt: z.string().max(1500).optional(),
-  model: z.string().min(1).default("imagen-4.0-generate-001"),
+  model: z.string().min(1).default(DEFAULT_IMAGE_MODEL),
   style: z.string().default("Photorealistic"),
   aspectRatio: z.enum(["1:1", "4:5", "3:2", "16:9", "9:16"]).default("1:1"),
   resolution: z.enum(["1K", "2K", "HD", "4K"]).default("1K"),

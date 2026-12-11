@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { imageGenerationSchema } from "@/lib/validations";
 import { getImageProvider } from "@/lib/ai/registry";
+import { getImageModelCredits } from "@/lib/ai/image-models";
 import { ProviderNotConfiguredError } from "@/lib/ai/types";
 import {
   InsufficientCreditsError,
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
   const modelRecord = await prisma.aIModel.findUnique({
     where: { modelKey: input.model },
   });
-  const unitCost = modelRecord?.creditCost ?? 5;
+  const unitCost = modelRecord?.creditCost ?? getImageModelCredits(input.model);
   const totalCost = unitCost * input.numberOfImages;
 
   try {

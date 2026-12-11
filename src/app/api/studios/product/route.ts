@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { productMarketingSchema } from "@/lib/validations";
-import { getImageProvider, getTextProvider } from "@/lib/ai/registry";
+import { resolveImageModel, getTextProvider } from "@/lib/ai/registry";
 import { ProviderNotConfiguredError } from "@/lib/ai/types";
 import {
   InsufficientCreditsError,
@@ -78,10 +78,10 @@ Return ONLY valid JSON:
     let imageUrl: string | undefined;
 
     if (input.generateVisual && campaign.lifestylePrompt) {
-      const imgProvider = getImageProvider();
+      const { provider: imgProvider, model: imgModel } = resolveImageModel();
       const images = await imgProvider.generateImage!({
         prompt: campaign.lifestylePrompt,
-        model: "imagen-4.0-generate-001",
+        model: imgModel,
         aspectRatio: "4:5",
         numberOfImages: 1,
       });

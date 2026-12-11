@@ -1,5 +1,6 @@
 import { PrismaClient, GenerationType } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { IMAGE_MODELS, DEFAULT_IMAGE_MODEL } from "../src/lib/ai/image-models";
 
 const prisma = new PrismaClient();
 
@@ -69,33 +70,15 @@ async function main() {
       creditCost: 1,
       isDefault: true,
     },
-    {
-      providerId: imagenProvider.id,
-      modelKey: "imagen-4.0-generate-001",
-      displayName: "Imagen 4.0 Studio",
+    ...IMAGE_MODELS.map((m) => ({
+      providerId: m.provider === "openai" ? openaiProvider.id : geminiProvider.id,
+      modelKey: m.key,
+      displayName: m.label,
       capability: GenerationType.IMAGE,
-      creditCost: 5,
-      isDefault: true,
-      maxResolution: "2K",
-    },
-    {
-      providerId: imagenProvider.id,
-      modelKey: "imagen-4.0-fast-generate-001",
-      displayName: "Imagen 4.0 Fast",
-      capability: GenerationType.IMAGE,
-      creditCost: 3,
-      isDefault: false,
-      maxResolution: "1K",
-    },
-    {
-      providerId: openaiProvider.id,
-      modelKey: "gpt-image-1",
-      displayName: "OpenAI GPT Image 1",
-      capability: GenerationType.IMAGE,
-      creditCost: 6,
-      isDefault: false,
-      maxResolution: "2K",
-    },
+      creditCost: m.credits,
+      isDefault: m.key === DEFAULT_IMAGE_MODEL,
+      maxResolution: m.maxResolution,
+    })),
     {
       providerId: veoProvider.id,
       modelKey: "veo-3.0-generate-001",

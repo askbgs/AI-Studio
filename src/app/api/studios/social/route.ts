@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { socialMediaSchema } from "@/lib/validations";
-import { getImageProvider, getTextProvider } from "@/lib/ai/registry";
+import { resolveImageModel, getTextProvider } from "@/lib/ai/registry";
 import { ProviderNotConfiguredError } from "@/lib/ai/types";
 import {
   InsufficientCreditsError,
@@ -84,7 +84,7 @@ Return ONLY valid JSON:
     let imageUrl: string | undefined;
 
     if (input.generateImage && socialPackage.visualPrompt) {
-      const imgProvider = getImageProvider();
+      const { provider: imgProvider, model: imgModel } = resolveImageModel();
       const aspectRatio =
         input.platform === "TikTok"
           ? "9:16"
@@ -94,7 +94,7 @@ Return ONLY valid JSON:
 
       const images = await imgProvider.generateImage!({
         prompt: socialPackage.visualPrompt,
-        model: "imagen-4.0-generate-001",
+        model: imgModel,
         aspectRatio,
         numberOfImages: 1,
       });

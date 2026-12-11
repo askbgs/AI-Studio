@@ -25,6 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Modal } from "@/components/ui/modal";
+import { IMAGE_MODELS, DEFAULT_IMAGE_MODEL, getImageModelCredits } from "@/lib/ai/image-models";
 
 const STYLES = [
   "Photorealistic",
@@ -47,11 +48,10 @@ const STYLES = [
 
 const ASPECT_RATIOS = ["1:1", "4:5", "3:2", "16:9", "9:16"] as const;
 
-const MODELS = [
-  { key: "imagen-4.0-generate-001", label: "Imagen 4.0 Studio (5 credits)" },
-  { key: "imagen-4.0-fast-generate-001", label: "Imagen 4.0 Fast (3 credits)" },
-  { key: "gpt-image-1", label: "OpenAI GPT Image 1 (6 credits)" },
-];
+const MODELS = IMAGE_MODELS.map((m) => ({
+  key: m.key,
+  label: `${m.label} (${m.credits} credits)`,
+}));
 
 interface GeneratedAsset {
   id: string;
@@ -75,7 +75,7 @@ function ImageGeneratorWorkspace() {
 
   const [prompt, setPrompt] = useState("");
   const [negativePrompt, setNegativePrompt] = useState("");
-  const [model, setModel] = useState("imagen-4.0-generate-001");
+  const [model, setModel] = useState(DEFAULT_IMAGE_MODEL);
   const [style, setStyle] = useState("Photorealistic");
   const [aspectRatio, setAspectRatio] = useState<(typeof ASPECT_RATIOS)[number]>("1:1");
   const [resolution, setResolution] = useState("1K");
@@ -238,7 +238,7 @@ function ImageGeneratorWorkspace() {
           </p>
         </div>
         <Badge variant="cyan">
-          Est. Cost: {(model.includes("fast") ? 3 : model.includes("gpt") ? 6 : 5) * numberOfImages} credits
+          Est. Cost: {getImageModelCredits(model) * numberOfImages} credits
         </Badge>
       </div>
 

@@ -1,11 +1,16 @@
 import { GeminiProvider } from "./gemini-provider";
-import { ImagenProvider } from "./imagen-provider";
+import { NanoBananaProvider } from "./nanobanana-provider";
+import {
+  DEFAULT_IMAGE_MODEL,
+  DEFAULT_OPENAI_IMAGE_MODEL,
+  isOpenAIImageModel,
+} from "./image-models";
 import { OpenAIProvider } from "./openai-provider";
 import { VeoProvider } from "./veo-provider";
 import { ProviderNotConfiguredError } from "./types";
 
 const gemini = new GeminiProvider();
-const imagen = new ImagenProvider();
+const nanobanana = new NanoBananaProvider();
 const openai = new OpenAIProvider();
 const veo = new VeoProvider();
 
@@ -18,9 +23,9 @@ export function getProviderStatusSummary() {
       capabilities: ["Prompt Enhancement", "Copywriting", "Ad & Social Text"],
     },
     {
-      name: "imagen",
-      displayName: "Google Imagen",
-      configured: imagen.isConfigured(),
+      name: "nanobanana",
+      displayName: "Google Nano Banana",
+      configured: nanobanana.isConfigured(),
       capabilities: ["Image Generation", "Poster Visuals", "Product Photography"],
     },
     {
@@ -33,7 +38,7 @@ export function getProviderStatusSummary() {
       name: "openai",
       displayName: "OpenAI",
       configured: openai.isConfigured(),
-      capabilities: ["Fallback Text", "GPT Image 1"],
+      capabilities: ["Fallback Text", "GPT Image 2.5", "GPT Image 2.6"],
     },
   ];
 }
@@ -47,19 +52,36 @@ export function getTextProvider() {
   );
 }
 
-export function getImageProvider(modelKey?: string) {
-  if (modelKey?.startsWith("gpt-image") || modelKey?.startsWith("dall-e")) {
+/**
+ * Picks the provider for an image model. With no model given, uses the
+ * default Nano Banana model, or GPT Image if only OpenAI is configured.
+ */
+export function resolveImageModel(modelKey?: string) {
+  if (modelKey && isOpenAIImageModel(modelKey)) {
     if (!openai.isConfigured()) {
-      throw new ProviderNotConfiguredError("OpenAI Image", "OPENAI_API_KEY");
+      throw new ProviderNotConfiguredError("OpenAI GPT Image", "OPENAI_API_KEY");
     }
-    return openai;
+    return { provider: openai, model: modelKey };
   }
-  if (imagen.isConfigured()) return imagen;
-  if (openai.isConfigured()) return openai;
+  if (modelKey) {
+    if (!nanobanana.isConfigured()) {
+      throw new ProviderNotConfiguredError(
+        "Google Nano Banana",
+        "IMAGE_PROVIDER_API_KEY or GEMINI_API_KEY"
+      );
+    }
+    return { provider: nanobanana, model: modelKey };
+  }
+  if (nanobanana.isConfigured()) return { provider: nanobanana, model: DEFAULT_IMAGE_MODEL };
+  if (openai.isConfigured()) return { provider: openai, model: DEFAULT_OPENAI_IMAGE_MODEL };
   throw new ProviderNotConfiguredError(
     "AI Image Provider",
-    "IMAGE_PROVIDER_API_KEY or GEMINI_API_KEY"
+    "GEMINI_API_KEY (Nano Banana) or OPENAI_API_KEY (GPT Image)"
   );
+}
+
+export function getImageProvider(modelKey?: string) {
+  return resolveImageModel(modelKey).provider;
 }
 
 export function getVideoProvider() {
