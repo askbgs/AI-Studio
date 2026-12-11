@@ -1,0 +1,14 @@
+[variables]
+NIXPACKS_NODE_VERSION = "22"
+
+[phases.setup]
+nixPkgs = ["nodejs_22", "openssl"]
+
+[phases.install]
+cmds = ["npm install -g pnpm@12.16.1", "pnpm install --frozen-lockfile"]
+
+[phases.build]
+cmds = ["pnpm exec prisma generate", "pnpm exec next build"]
+
+[start]
+cmd = "pnpm exec prisma db push && pnpm start"

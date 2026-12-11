@@ -55,5 +55,8 @@
     "tsx": "^4.23.15",
     "typescript": "^5"
   },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "packageManager": "pnpm@12.16.1"
 }
