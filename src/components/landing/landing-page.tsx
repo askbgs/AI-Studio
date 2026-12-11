@@ -69,7 +69,7 @@ const FAQS = [
   },
   {
     q: "Which AI models power AI Creative Studio?",
-    a: "Our provider abstraction layer integrates Google Gemini for prompt engineering & copywriting, Google Imagen & OpenAI for high-resolution image synthesis, and Google Veo for video generation — configurable without touching the UI.",
+    a: "Every model runs through OpenRouter: Gemini for prompt engineering & copywriting, Nano Banana, GPT Image, Seedream, FLUX and more for images, and Veo 3.1, Seedance and Wan for video — configurable without touching the UI.",
   },
   {
     q: "Can I edit text on AI-generated posters?",
@@ -171,7 +171,7 @@ export function LandingPage({ isLoggedIn }: { isLoggedIn: boolean }) {
                 <Check className="h-4 w-4 text-cyan-400" /> 100 free credits on signup
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Check className="h-4 w-4 text-cyan-400" /> Multi-model Gemini, Imagen &amp; Veo
+                <Check className="h-4 w-4 text-cyan-400" /> Nano Banana, GPT Image &amp; Veo 3.1
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Check className="h-4 w-4 text-cyan-400" /> Commercial-ready assets
@@ -204,7 +204,7 @@ export function LandingPage({ isLoggedIn }: { isLoggedIn: boolean }) {
                     <span className="inline-flex items-center gap-1.5 font-medium">
                       <Wand2 className="h-3.5 w-3.5" /> Prompt Engine
                     </span>
-                    <span className="text-[var(--text-muted)]">Gemini 2.5 + Imagen 4</span>
+                    <span className="text-[var(--text-muted)]">Gemini 3.5 + Nano Banana</span>
                   </div>
                   <p className="text-sm text-slate-200 leading-relaxed">
                     &ldquo;Futuristic luxury smartwatch floating over obsidian water, volumetric cyan &amp; magenta studio rim lighting, 8k commercial photography&rdquo;
@@ -229,7 +229,7 @@ export function LandingPage({ isLoggedIn }: { isLoggedIn: boolean }) {
                   />
                   <div className="p-2.5 flex items-center justify-between text-xs">
                     <span className="font-medium">Video &amp; Poster</span>
-                    <span className="text-pink-400">Veo 3.0</span>
+                    <span className="text-pink-400">Veo 3.1</span>
                   </div>
                 </div>
               </div>

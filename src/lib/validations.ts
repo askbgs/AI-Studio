@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DEFAULT_IMAGE_MODEL } from "@/lib/ai/image-models";
+import { DEFAULT_VIDEO_MODEL } from "@/lib/ai/video-models";
 
 export const registerSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters").max(80),
@@ -42,7 +43,7 @@ export const imageGenerationSchema = z.object({
 
 export const videoGenerationSchema = z.object({
   prompt: z.string().min(3, "Prompt must be at least 3 characters").max(4000),
-  model: z.string().min(1).default("veo-3.0-generate-001"),
+  model: z.string().min(1).default(DEFAULT_VIDEO_MODEL),
   duration: z.coerce.number().int().min(4).max(15).default(5),
   aspectRatio: z.enum(["16:9", "9:16", "1:1"]).default("16:9"),
   motionIntensity: z.enum(["low", "medium", "high"]).default("medium"),

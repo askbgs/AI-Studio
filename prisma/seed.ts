@@ -1,77 +1,45 @@
 import { PrismaClient, GenerationType } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { IMAGE_MODELS, DEFAULT_IMAGE_MODEL } from "../src/lib/ai/image-models";
+import { VIDEO_MODELS, DEFAULT_VIDEO_MODEL } from "../src/lib/ai/video-models";
 
 const prisma = new PrismaClient();
 
 async function main() {
   console.log("Seeding AI Creative Studio database...");
 
-  // 1. Seed AI Providers
-  const geminiProvider = await prisma.aIProvider.upsert({
-    where: { name: "gemini" },
+  // 1. Seed AI Provider (all models run through OpenRouter)
+  const openrouterProvider = await prisma.aIProvider.upsert({
+    where: { name: "openrouter" },
     update: {},
     create: {
-      name: "gemini",
-      displayName: "Google Gemini",
+      name: "openrouter",
+      displayName: "OpenRouter",
       isEnabled: true,
-      envKeyName: "GEMINI_API_KEY",
-    },
-  });
-
-  const imagenProvider = await prisma.aIProvider.upsert({
-    where: { name: "imagen" },
-    update: {},
-    create: {
-      name: "imagen",
-      displayName: "Google Imagen",
-      isEnabled: true,
-      envKeyName: "GEMINI_API_KEY",
-    },
-  });
-
-  const veoProvider = await prisma.aIProvider.upsert({
-    where: { name: "veo" },
-    update: {},
-    create: {
-      name: "veo",
-      displayName: "Google Veo",
-      isEnabled: true,
-      envKeyName: "VIDEO_PROVIDER_API_KEY",
-    },
-  });
-
-  const openaiProvider = await prisma.aIProvider.upsert({
-    where: { name: "openai" },
-    update: {},
-    create: {
-      name: "openai",
-      displayName: "OpenAI",
-      isEnabled: true,
-      envKeyName: "OPENAI_API_KEY",
+      envKeyName: "OPENROUTER_API_KEY",
     },
   });
 
   // 2. Seed AI Models
   const models = [
     {
-      providerId: geminiProvider.id,
-      modelKey: "gemini-3.5-flash-lite",
+      providerId: openrouterProvider.id,
+      modelKey: "google/gemini-3.5-flash-lite",
       displayName: "Gemini 3.5 Flash-Lite",
       capability: GenerationType.PROMPT_ENHANCE,
       creditCost: 1,
       isDefault: true,
     },
     {
-      providerId: geminiProvider.id,
-      modelKey: "gemini-3.5-flash-lite-copy",
+      providerId: openrouterProvider.id,
+      modelKey: "google/gemini-3.5-flash-lite:copy",
       displayName: "Gemini 3.5 Flash-Lite (Copywriting)",
       capability: GenerationType.COPYWRITING,
       creditCost: 1,
       isDefault: true,
     },
     ...IMAGE_MODELS.map((m) => ({
-      providerId: m.provider === "openai" ? openaiProvider.id : geminiProvider.id,
+      providerId: openrouterProvider.id,
       modelKey: m.key,
       displayName: m.label,
       capability: GenerationType.IMAGE,
@@ -79,24 +47,15 @@ async function main() {
       isDefault: m.key === DEFAULT_IMAGE_MODEL,
       maxResolution: m.maxResolution,
     })),
-    {
-      providerId: veoProvider.id,
-      modelKey: "veo-3.0-generate-001",
-      displayName: "Google Veo 3.0",
+    ...VIDEO_MODELS.map((m) => ({
+      providerId: openrouterProvider.id,
+      modelKey: m.key,
+      displayName: m.label,
       capability: GenerationType.VIDEO,
-      creditCost: 25,
-      isDefault: true,
-      maxResolution: "1080p",
-    },
-    {
-      providerId: veoProvider.id,
-      modelKey: "veo-3.0-fast-generate-001",
-      displayName: "Google Veo 3.0 Fast",
-      capability: GenerationType.VIDEO,
-      creditCost: 15,
-      isDefault: false,
-      maxResolution: "720p",
-    },
+      creditCost: m.credits,
+      isDefault: m.key === DEFAULT_VIDEO_MODEL,
+      maxResolution: m.resolution,
+    })),
   ];
 
   for (const m of models) {

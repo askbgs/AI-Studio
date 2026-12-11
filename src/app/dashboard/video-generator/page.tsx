@@ -20,6 +20,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { VIDEO_MODELS, DEFAULT_VIDEO_MODEL, getVideoModel, getVideoModelCredits, snapDuration } from "@/lib/ai/video-models";
 
 const CAMERA_MOVEMENTS = [
   "Static",
@@ -44,8 +45,8 @@ function VideoWorkspace() {
   const router = useRouter();
 
   const [prompt, setPrompt] = useState("");
-  const [model, setModel] = useState("veo-3.0-generate-001");
-  const [duration, setDuration] = useState(5);
+  const [model, setModel] = useState(DEFAULT_VIDEO_MODEL);
+  const [duration, setDuration] = useState(6);
   const [aspectRatio, setAspectRatio] = useState<"16:9" | "9:16" | "1:1">("16:9");
   const [motionIntensity, setMotionIntensity] = useState<"low" | "medium" | "high">("medium");
   const [cameraMovement, setCameraMovement] =
@@ -176,11 +177,11 @@ function VideoWorkspace() {
             AI Video Generator
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Text-to-video and image-to-video powered by Google Veo with camera &amp; motion controls.
+            Text-to-video and image-to-video with Veo 3.1, Seedance, Wan and more, with camera &amp; motion controls.
           </p>
         </div>
         <Badge variant="magenta">
-          Cost: {model.includes("fast") ? 15 : 25} credits
+          Cost: {getVideoModelCredits(model)} credits
         </Badge>
       </div>
 
@@ -226,10 +227,20 @@ function VideoWorkspace() {
                   <Select
                     id="vid-model"
                     value={model}
-                    onChange={(e) => setModel(e.target.value)}
+                    onChange={(e) => {
+                      const next = getVideoModel(e.target.value);
+                      setModel(e.target.value);
+                      if (next) {
+                        setDuration((d) => snapDuration(next, d));
+                        if (!next.aspects.includes(aspectRatio)) setAspectRatio(next.aspects[0]);
+                      }
+                    }}
                   >
-                    <option value="veo-3.0-generate-001">Google Veo 3.0 (25 credits)</option>
-                    <option value="veo-3.0-fast-generate-001">Google Veo 3.0 Fast (15 credits)</option>
+                    {VIDEO_MODELS.map((m) => (
+                      <option key={m.key} value={m.key}>
+                        {m.label} ({m.credits} credits)
+                      </option>
+                    ))}
                   </Select>
                 </div>
                 <div className="space-y-1.5">
@@ -260,9 +271,11 @@ function VideoWorkspace() {
                       setAspectRatio(e.target.value as "16:9" | "9:16" | "1:1")
                     }
                   >
-                    <option value="16:9">16:9</option>
-                    <option value="9:16">9:16</option>
-                    <option value="1:1">1:1</option>
+                    {(getVideoModel(model)?.aspects ?? ["16:9", "9:16", "1:1"]).map((a) => (
+                      <option key={a} value={a}>
+                        {a}
+                      </option>
+                    ))}
                   </Select>
                 </div>
                 <div className="space-y-1.5">
@@ -272,9 +285,11 @@ function VideoWorkspace() {
                     value={duration}
                     onChange={(e) => setDuration(Number(e.target.value))}
                   >
-                    <option value={4}>4 sec</option>
-                    <option value={5}>5 sec</option>
-                    <option value={8}>8 sec</option>
+                    {(getVideoModel(model)?.durations ?? [4, 6, 8]).map((d) => (
+                      <option key={d} value={d}>
+                        {d} sec
+                      </option>
+                    ))}
                   </Select>
                 </div>
                 <div className="space-y-1.5">

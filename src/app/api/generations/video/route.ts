@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth-helpers";
 import { prisma } from "@/lib/prisma";
 import { videoGenerationSchema } from "@/lib/validations";
 import { getVideoProvider } from "@/lib/ai/registry";
+import { getVideoModelCredits } from "@/lib/ai/video-models";
 import { ProviderNotConfiguredError } from "@/lib/ai/types";
 import {
   InsufficientCreditsError,
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
   const modelRecord = await prisma.aIModel.findUnique({
     where: { modelKey: input.model },
   });
-  const cost = modelRecord?.creditCost ?? 25;
+  const cost = modelRecord?.creditCost ?? getVideoModelCredits(input.model);
 
   try {
     await reserveCredits(user.id, cost, `Video generation (${input.model})`);
