@@ -25,7 +25,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Modal } from "@/components/ui/modal";
-import { IMAGE_MODELS, DEFAULT_IMAGE_MODEL, getImageModelCredits } from "@/lib/ai/image-models";
+import { IMAGE_MODELS, DEFAULT_IMAGE_MODEL, getImageModelCredits, getImageModelEta } from "@/lib/ai/image-models";
+import { useSimulatedProgress, progressStage } from "@/hooks/use-simulated-progress";
+import { GenerationProgress } from "@/components/generation-progress";
 
 const STYLES = [
   "Photorealistic",
@@ -86,10 +88,12 @@ function ImageGeneratorWorkspace() {
 
   const [enhancing, setEnhancing] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [progressFinished, setProgressFinished] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [currentResult, setCurrentResult] = useState<GenerationRecord | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const progress = useSimulatedProgress(generating, getImageModelEta(model), progressFinished);
 
   useEffect(() => {
     const p = searchParams.get("prompt");
@@ -165,6 +169,7 @@ function ImageGeneratorWorkspace() {
     }
 
     setGenerating(true);
+    setProgressFinished(false);
     setErrorMsg(null);
     try {
       const res = await fetch("/api/generations/image", {
@@ -189,6 +194,9 @@ function ImageGeneratorWorkspace() {
         toast.error(data.error || "Image generation failed.");
         return;
       }
+      // Show 100% briefly before revealing the image
+      setProgressFinished(true);
+      await new Promise((resolve) => setTimeout(resolve, 500));
       setCurrentResult({ ...data.generation, isFavorited: false });
       toast.success("Images generated and saved to My Creations!");
       router.refresh();
@@ -197,6 +205,7 @@ function ImageGeneratorWorkspace() {
       toast.error("Network error while generating image.");
     } finally {
       setGenerating(false);
+      setProgressFinished(false);
     }
   };
 
@@ -423,7 +432,7 @@ function ImageGeneratorWorkspace() {
                 ) : (
                   <Sparkles className="h-4 w-4" />
                 )}
-                {generating ? "Generating..." : "Generate Images"}
+                {generating ? `Generating... ${progress}%` : "Generate Images"}
               </Button>
             </form>
           </CardContent>
@@ -435,7 +444,9 @@ function ImageGeneratorWorkspace() {
             <div>
               <CardTitle>Studio Output</CardTitle>
               <CardDescription>
-                {currentResult
+                {generating
+                  ? `Status: ${progressStage(progress)} ${progress}%`
+                  : currentResult
                   ? `Status: ${currentResult.status}`
                   : "Generated images will appear here"}
               </CardDescription>
@@ -466,11 +477,11 @@ function ImageGeneratorWorkspace() {
           </CardHeader>
           <CardContent className="flex-1">
             {generating ? (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {Array.from({ length: numberOfImages }).map((_, i) => (
-                  <Skeleton key={i} className="aspect-square w-full rounded-2xl" />
-                ))}
-              </div>
+              <GenerationProgress
+                progress={progress}
+                count={numberOfImages}
+                aspectRatio={aspectRatio}
+              />
             ) : errorMsg ? (
               <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-sm text-rose-200 space-y-2">
                 <p className="font-semibold">Generation Unavailable / Failed</p>
