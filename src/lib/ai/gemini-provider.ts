@@ -7,6 +7,9 @@ import {
   ProviderNotConfiguredError,
 } from "./types";
 
+// Override with GEMINI_TEXT_MODEL in env if Google retires this model.
+const GEMINI_TEXT_MODEL = process.env.GEMINI_TEXT_MODEL || "gemini-3.5-flash-lite";
+
 export class GeminiProvider implements AIProviderInterface {
   readonly name = "Google Gemini";
 
@@ -44,7 +47,7 @@ Return ONLY valid JSON with keys:
 }`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: GEMINI_TEXT_MODEL,
       contents: input.prompt,
       config: {
         systemInstruction,
@@ -63,7 +66,7 @@ Return ONLY valid JSON with keys:
   async generateText(input: GenerateTextInput): Promise<string> {
     const ai = this.getClient();
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: GEMINI_TEXT_MODEL,
       contents: input.userPrompt,
       config: {
         systemInstruction: input.systemPrompt,

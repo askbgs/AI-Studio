@@ -55,16 +55,16 @@ async function main() {
   const models = [
     {
       providerId: geminiProvider.id,
-      modelKey: "gemini-2.5-flash",
-      displayName: "Gemini 2.5 Flash",
+      modelKey: "gemini-3.5-flash-lite",
+      displayName: "Gemini 3.5 Flash-Lite",
       capability: GenerationType.PROMPT_ENHANCE,
       creditCost: 1,
       isDefault: true,
     },
     {
       providerId: geminiProvider.id,
-      modelKey: "gemini-2.5-flash-copy",
-      displayName: "Gemini 2.5 Flash (Copywriting)",
+      modelKey: "gemini-3.5-flash-lite-copy",
+      displayName: "Gemini 3.5 Flash-Lite (Copywriting)",
       capability: GenerationType.COPYWRITING,
       creditCost: 1,
       isDefault: true,
